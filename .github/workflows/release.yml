@@ -1,0 +1,89 @@
+ name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  create-release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Create Release
+      id: create_release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: ${{ github.ref }}
+        release_name: Release ${{ github.ref }}
+        draft: false
+        prerelease: false
+
+  build-release:
+    name: Build Release
+    needs: create-release
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            name: audio-metadata-editor-linux-x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            name: audio-metadata-editor-windows-x86_64.exe
+          - os: macOS-latest
+            target: x86_64-apple-darwin
+            name: audio-metadata-editor-macos-x86_64
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: ${{ matrix.target }}
+
+    - name: Build
+      run: cargo build --release --target ${{ matrix.target }}
+
+    - name: Prepare artifact (Unix)
+      if: runner.os != 'Windows'
+      run: |
+        cp target/${{ matrix.target }}/release/audio-metadata-editor ${{ matrix.name }}
+        tar czvf ${{ matrix.name }}.tar.gz ${{ matrix.name }}
+
+    - name: Prepare artifact (Windows)
+      if: runner.os == 'Windows'
+      run: |
+        copy target\${{ matrix.target }}\release\audio-metadata-editor.exe ${{ matrix.name }}
+        7z a ${{ matrix.name }}.zip ${{ matrix.name }}
+
+    - name: Upload artifact (Unix)
+      if: runner.os != 'Windows'
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ needs.create-release.outputs.upload_url }}
+        asset_path: ${{ matrix.name }}.tar.gz
+        asset_name: ${{ matrix.name }}.tar.gz
+        asset_content_type: application/gzip
+
+    - name: Upload artifact (Windows)
+      if: runner.os == 'Windows'
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ needs.create-release.outputs.upload_url }}
+        asset_path: ${{ matrix.name }}.zip
+        asset_name: ${{ matrix.name }}.zip
+        asset_content_type: application/zip

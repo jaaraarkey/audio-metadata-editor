@@ -1,0 +1,16 @@
+[package]
+name = "audio-metadata-editor"
+version = "1.0.0"
+edition = "2021"
+authors = ["Your Name <your.email@domain.com>"]
+description = "A command-line tool for editing audio metadata with specialized suno.com to jaar.io URL replacement"
+repository = "https://github.com/yourusername/audio-metadata-editor"
+license = "MIT"
+keywords = ["audio", "metadata", "id3", "mp3", "suno"]
+categories = ["multimedia::audio", "command-line-utilities"]
+readme = "README.md"
+
+[dependencies]
+id3 = "1.16"
+rfd = "0.14"  # For file dialogs
+audiotags = "0.5"  # For cross-format metadata support including WAV
